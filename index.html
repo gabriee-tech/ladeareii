@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROBLOX RARE ACCOUNT FINDER AI</title>
+<style>
+:root{--bg:#07060d;--panel:#100e1c;--line:#2a2450;--tx:#e9e6ff;--mut:#8b86b3;--pu:#8b5cf6;--bl:#3b82f6;--err:#f87171}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 400px at 80% -10%,#1b1450,transparent),var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif;padding:16px;max-width:1100px;margin-inline:auto}
+h1{font-size:1.35rem;letter-spacing:.04em;margin:.2em 0;background:linear-gradient(90deg,var(--pu),var(--bl));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 14px;font-size:.85rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+button,select,input{font:inherit;color:var(--tx);background:#0b0a16;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.go{background:linear-gradient(90deg,var(--pu),var(--bl));border:0;font-weight:700;padding:10px 16px}
+button:disabled{opacity:.5}:focus-visible{outline:2px solid var(--bl)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{height:10px;background:#0b0a16;border-radius:6px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pu),var(--bl));transition:width .4s}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.stats div{background:#0b0a16;border-radius:8px;padding:8px}.stats b{display:block;font-size:1.2rem}.stats span{color:var(--mut);font-size:.75rem}
+.filters input[type=number]{width:96px}#proxy{flex:1;min-width:220px}.warn{color:var(--mut);font-size:.8rem}.err{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card header{display:flex;gap:10px;align-items:center}.card img{width:56px;height:56px;border-radius:50%;background:#0b0a16}
+.og{margin-left:auto;text-align:center;font-weight:800;color:var(--pu);font-size:1.3rem;line-height:1}.og small{display:block;color:var(--mut);font-weight:400;font-size:.65rem}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:.82rem;margin:8px 0}.kv span{color:var(--mut)}
+.bio{font-size:.8rem;color:var(--mut);max-height:3.6em;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.tags em{font-style:normal;font-size:.7rem;border:1px solid var(--pu);border-radius:20px;padding:1px 8px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.btns a,.btns button{text-align:center;text-decoration:none;color:var(--tx);font-size:.75rem;padding:7px;border:1px solid var(--line);border-radius:8px;background:#0b0a16}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--pu);border-radius:12px;max-width:92vw}pre{white-space:pre-wrap;word-break:break-all;font-size:.75rem;max-height:40vh;overflow:auto}
+</style></head><body>
+<h1>ROBLOX RARE ACCOUNT FINDER AI</h1>
+<p class="sub">Contas criadas até 31/12/2016, verificadas nas APIs do Roblox e do Rolimon's. É uma amostragem, não uma lista completa.</p>
+
+<section class="panel"><div class="row">
+  <label class="warn" for="proxy">URL do proxy:</label>
+  <input id="proxy" placeholder="https://seu-worker.workers.dev">
+  <button id="saveProxy">Salvar</button></div>
+  <p class="warn" id="proxyMsg">O navegador não pode chamar o Roblox direto (CORS). Publique o worker.js e cole a URL dele aqui.</p>
+</section>
+
+<section class="panel">
+  <div class="row">
+    <button class="go" id="start">START AUTOMATIC SEARCH</button><button id="stop">PARAR</button>
+    <select id="size"><option value="find1">Encontrar 1 conta (sem limite de candidatos)</option><option>100</option><option>500</option><option>1000</option></select>
+    <select id="mode"><option value="username">Candidatos por username</option><option value="id">Amostragem por User ID</option></select>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="stats">
+    <div><b id="s-total">0</b><span>candidatos gerados</span></div>
+    <div><b id="s-ver">0</b><span>verificados</span></div>
+    <div><b id="s-found">0</b><span>contas encontradas</span></div>
+    <div><b id="s-app">0</b><span>antigas aprovadas</span></div>
+    <div><b id="s-lim">0</b><span>com Limiteds</span></div>
+  </div>
+  <p class="warn" id="status">Parado.</p><p class="warn" id="apis"></p>
+</section>
+
+<section class="panel filters"><div class="row">
+  <input id="minYear" type="number" placeholder="Ano mín"><input id="maxYear" type="number" placeholder="Ano máx">
+  <input id="minLen" type="number" placeholder="Letras mín"><input id="maxLen" type="number" placeholder="Letras máx">
+  <input id="minRap" type="number" placeholder="RAP mín"><input id="minOg" type="number" placeholder="OG mín">
+  <label><input id="onlyLimiteds" type="checkbox"> Só com Limiteds</label>
+  <select id="sort"><option value="og">Maior OG Score</option><option value="oldest">Mais antigas</option><option value="rap">Maior RAP</option><option value="short">Usernames mais curtos</option></select>
+  <button id="apply">Aplicar</button><button id="clear">Limpar resultados</button>
+</div></section>
+
+<div class="grid" id="grid"></div>
+<div class="row" style="margin:12px 0"><button id="prev">Anterior</button><span id="pg" class="warn"></span><button id="next">Próxima</button></div>
+<p class="warn">OG Score (0–100) é um cálculo próprio deste site, não oficial do Roblox: antiguidade até 35, username até 30, Limiteds até 15, RAP até 20. RAP não é o valor em Robux gasto originalmente. “Indisponível” significa que a API não retornou o dado. Resultados ficam salvos só neste navegador.</p>
+<dialog id="dlg"><div id="dbody"></div><button onclick="dlg.close()">Fechar</button></dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const CUTOFF=Date.parse('2016-12-31T23:59:59Z'),PER=24;
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{$('status').textContent='Aviso: não consegui salvar no navegador.'}}};
+let PROXY=(store.get('proxy','')||'').replace(/\/+$/,''),accts=store.get('accts',{}),tried=new Set(store.get('tried',[]));
+let job={status:'idle'},page=0,view=[];
+$('proxy').value=PROXY;
+
+// ---------- HTTP via proxy: fila, intervalo mínimo e backoff em 429 ----------
+let nextSlot=0;const apis={},memo=new Map();
+async function api(host,path,body,retries=3){
+  if(!PROXY)throw Object.assign(new Error('Configure a URL do proxy.'),{status:0,fatal:true});
+  for(let i=0;i<=retries;i++){
+    const now=Date.now(),w=Math.max(0,nextSlot-now);nextSlot=Math.max(now,nextSlot)+250;if(w)await sleep(w);
+    let res;
+    try{res=await fetch(`${PROXY}/${host}${path}`,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})}
+    catch(e){apis[host]='indisponível';if(i===retries)throw Object.assign(new Error('Sem conexão com o proxy ('+host+')'),{status:0});await sleep(1000*(i+1));continue}
+    apis[host]=res.status;
+    if(res.status===429&&i<retries){await sleep((+res.headers.get('retry-after')||5*(i+1))*1000);continue}
+    if(!res.ok)throw Object.assign(new Error('HTTP '+res.status+' em '+host),{status:res.status});
+    return res.json();
+  }
+}
+const memoed=(k,fn)=>{if(!memo.has(k))memo.set(k,fn().catch(e=>{memo.delete(k);throw e}));return memo.get(k)};
+
+// ---------- Roblox / Rolimon's ----------
+const resolveNames=n=>api('users.roblox.com','/v1/usernames/users',{usernames:n,excludeBannedUsers:true}).then(r=>r.data||[]);
+const resolveIds=i=>api('users.roblox.com','/v1/users',{userIds:i,excludeBannedUsers:true}).then(r=>r.data||[]);
+const profile=id=>memoed('u'+id,()=>api('users.roblox.com','/v1/users/'+id));
+const count=(id,k)=>memoed(k+id,()=>api('friends.roblox.com',`/v1/users/${id}/${k}/count`)).then(r=>r.count).catch(()=>null);
+const avatar=id=>memoed('a'+id,()=>api('thumbnails.roblox.com',`/v1/users/avatar-headshot?userIds=${id}&size=150x150&format=Png`))
+  .then(r=>r.data?.[0]?.imageUrl||null).catch(()=>null);
+async function limiteds(id){ // inventário privado => 403 => null (Indisponível)
+  try{let n=0,cur='';
+    for(let p=0;p<5;p++){const r=await api('inventory.roblox.com',`/v1/users/${id}/assets/collectibles?limit=100${cur?'&cursor='+encodeURIComponent(cur):''}`);
+      n+=r.data.length;cur=r.nextPageCursor;if(!cur)break}
+    return{n,more:!!cur}}catch{return null}}
+async function rolimons(id){
+  try{const d=await memoed('r'+id,()=>api('api.rolimons.com','/players/v1/playerinfo/'+id));
+    const num=v=>typeof v==='number'?v:null;return{status:'ok',rap:num(d.rap),value:num(d.value)}}
+  catch(e){return{status:e.status===403||e.status===429?'erro '+e.status:'indisponível',rap:null,value:null}}}
+
+// ---------- Candidatos ----------
+const C='bcdfghjklmnprstvwz',V='aeiou',L='abcdefghijklmnopqrstuvwxyz';
+const W='red blue dark fire ice king wolf star moon sun ninja pro epic cool gold noob fox cat dog bear sky storm shadow light speed tiger dragon robo pixel block'.split(' ');
+const pk=s=>s[Math.floor(Math.random()*s.length)];
+const gens=[()=>pk(C)+pk(V)+pk(C),()=>pk(C)+pk(V)+pk(C)+pk(V),()=>pk(C)+pk(V)+pk(C)+pk(C)+pk(V),
+  ()=>Array.from({length:4},()=>pk(L)).join(''),()=>pk(W)+pk(W),()=>pk(W)+Math.floor(Math.random()*100),()=>pk(W)];
+function genNames(n){const out=new Set();let g=n*40;
+  while(out.size<n&&g-->0){const u=pk(gens)().toLowerCase();if(u.length>=3&&!tried.has(u))out.add(u)}return[...out]}
+const genIds=n=>[...new Set(Array.from({length:n},()=>1+Math.floor(Math.random()*150e6)))];
+
+// ---------- OG Score (não oficial) ----------
+function score(name,created,lim,rap){
+  const y=new Date(created).getUTCFullYear(),age=Math.max(0,Math.min(35,5+(2016-y)*3));
+  const lp={3:30,4:26,5:20,6:14,7:8,8:4}[name.length]??0;
+  const us=Math.max(0,lp-(/\d/.test(name)?6:0)-(/_/.test(name)?4:0));
+  const lm=lim==null?0:Math.min(15,lim*1.5),rp=rap==null?0:Math.min(20,Math.log10(rap+1)*4);
+  const tags=[];
+  if(name.length<=4)tags.push('Very Short Username');
+  if(/^[a-z]{1,6}$/i.test(name))tags.push('Simple Username');
+  if(y<=2013)tags.push('OG Username');
+  if(name.length<=4&&/^[a-z]+$/i.test(name))tags.push('Rare Username');
+  if((lim??0)>=10)tags.push('Limited Collector');
+  return{og:Math.round(age+us+lm+rp),bd:{antiguidade:age,username:us,limiteds:Math.round(lm),rap:Math.round(rp)},tags};
+}
+
+// ---------- Busca ----------
+async function enrich(u,p){
+  const[fo,fi,av,lim,ro]=await Promise.all([count(u.id,'followers'),count(u.id,'followings'),avatar(u.id),limiteds(u.id),rolimons(u.id)]);
+  const sc=score(p.name,p.created,lim?.n??null,ro.rap);
+  accts[p.id]={id:p.id,name:p.name,display:p.displayName,created:p.created,description:p.description||'',followers:fo,following:fi,
+    avatar:av,rap:ro.rap,value:ro.value,limiteds:lim?.n??null,limStatus:lim?(lim.more?'5+ páginas (parcial)':'ok'):'indisponível',
+    roliStatus:ro.status,og:sc.og,bd:sc.bd,tags:sc.tags};
+  store.set('accts',accts);return lim?.n>0;
+}
+async function run(mode,size,target){
+  job={status:'running',target,stop:false,total:0,verified:0,found:0,approved:0,withLim:0};
+  const reached=()=>job.stop||(target&&job.approved>=target);
+  try{
+    do{
+      const c=mode==='id'?genIds(size):genNames(size);
+      if(!c.length)throw new Error('Sem novos candidatos para gerar.');
+      job.total+=c.length;
+      for(let i=0;i<c.length&&!reached();i+=100){
+        const ch=c.slice(i,i+100),found=mode==='id'?await resolveIds(ch):await resolveNames(ch);
+        if(mode!=='id'){ch.forEach(x=>tried.add(x));store.set('tried',[...tried].slice(-20000))}
+        job.verified+=ch.length;job.found+=found.length;show();
+        for(const u of found){
+          if(reached())break;
+          const p=await profile(u.id);
+          if(Date.parse(p.created)>CUTOFF)continue;
+          job.approved++;if(await enrich(u,p))job.withLim++;show();load();
+        }
+      }
+    }while(target&&!reached());
+    job.status=job.stop?'stopped':'done';
+  }catch(e){job.status='error';job.error=e.message+' — o que já foi encontrado foi salvo.'}
+  show();load();
+}
+
+// ---------- Interface ----------
+function show(){const j=job;
+  $('s-total').textContent=j.total??0;$('s-ver').textContent=j.verified??0;$('s-found').textContent=j.found??0;
+  $('s-app').textContent=j.approved??0;$('s-lim').textContent=j.withLim??0;
+  $('fill').style.width=j.target?Math.min(100,Math.round(100*j.approved/j.target))+'%':(j.total?Math.round(100*j.verified/j.total)+'%':'0');
+  $('status').textContent={idle:'Parado.',running:'Buscando…',stopped:'Interrompido.',done:'Concluído.',error:'Erro: '+(j.error||'')}[j.status];
+  $('status').className='warn'+(j.status==='error'?' err':'');
+  $('apis').textContent=Object.entries(apis).map(([h,s])=>h+': '+s).join(' | ');
+  $('start').disabled=j.status==='running';
+}
+const n=v=>v==null?'Indisponível':Number(v).toLocaleString('pt-BR');
+const age=d=>((Date.now()-Date.parse(d))/31557600000).toFixed(1)+' anos';
+function filtered(){const v=id=>$(id).value===''?null:Number($(id).value);
+  const yr=a=>new Date(a.created).getUTCFullYear();
+  let r=Object.values(accts).filter(a=>(v('minYear')==null||yr(a)>=v('minYear'))&&(v('maxYear')==null||yr(a)<=v('maxYear'))
+    &&(v('minLen')==null||a.name.length>=v('minLen'))&&(v('maxLen')==null||a.name.length<=v('maxLen'))
+    &&(!$('onlyLimiteds').checked||a.limiteds>0)&&(v('minRap')==null||(a.rap??-1)>=v('minRap'))&&(v('minOg')==null||a.og>=v('minOg')));
+  const s={og:(a,b)=>b.og-a.og,oldest:(a,b)=>Date.parse(a.created)-Date.parse(b.created),rap:(a,b)=>(b.rap??-1)-(a.rap??-1),
+    short:(a,b)=>a.name.length-b.name.length||Date.parse(a.created)-Date.parse(b.created)}[$('sort').value];
+  return r.sort(s)}
+function load(){
+  const all=filtered();view=all.slice(page*PER,page*PER+PER);
+  $('grid').innerHTML=view.length?view.map((a,i)=>`<article class="card"><header>
+    <img src="${/^https:\/\//.test(a.avatar||'')?esc(a.avatar):''}" alt="">
+    <div><b>${esc(a.name)}</b><br><span class="warn">${esc(a.display)} · ID ${a.id}</span></div>
+    <div class="og">${a.og}<small>OG</small></div></header>
+    <div class="tags">${a.tags.map(t=>`<em>${esc(t)}</em>`).join('')}</div>
+    <div class="kv"><span>Criada</span><div>${esc(a.created.slice(0,10))} (${age(a.created)})</div>
+    <span>Seguidores</span><div>${n(a.followers)}</div><span>Seguindo</span><div>${n(a.following)}</div>
+    <span>RAP</span><div>${n(a.rap)}</div><span>Valor est.</span><div>${n(a.value)}</div><span>Limiteds</span><div>${n(a.limiteds)}</div></div>
+    <div class="bio">${a.description?esc(a.description):'Bio indisponível ou vazia'}</div>
+    <div class="btns"><a href="https://www.roblox.com/users/${a.id}/profile" target="_blank" rel="noopener">VER PERFIL</a>
+    <button onclick="analyze(${i})">ANALISAR CONTA</button>
+    <a href="https://www.roblox.com/users/${a.id}/inventory" target="_blank" rel="noopener">VER INVENTÁRIO</a>
+    <button onclick="navigator.clipboard.writeText(view[${i}].name)">COPIAR USERNAME</button></div></article>`).join('')
+    :'<p class="warn">Nenhuma conta salva com esses filtros. Rode uma busca para começar.</p>';
+  $('pg').textContent=`Página ${page+1} de ${Math.max(1,Math.ceil(all.length/PER))} · ${all.length} contas`;
+  $('prev').disabled=page===0;$('next').disabled=(page+1)*PER>=all.length;
+}
+function analyze(i){const a=view[i],b=a.bd;
+  $('dbody').innerHTML=`<h3>${esc(a.name)}: OG ${a.og}/100</h3>
+  <p>Antiguidade ${b.antiguidade}/35 · Username ${b.username}/30 · Limiteds ${b.limiteds}/15 · RAP ${b.rap}/20</p>
+  <p class="warn">Inventário: ${esc(a.limStatus)}<br>Rolimon's: ${esc(a.roliStatus)}<br>Dado indisponível vale 0 pontos naquele critério.</p>
+  <button id="raw">Ver JSON do Rolimon's</button><pre id="rawout"></pre>`;
+  $('raw').onclick=async()=>{$('rawout').textContent='Carregando…';
+    try{$('rawout').textContent=JSON.stringify(await api('api.rolimons.com','/players/v1/playerinfo/'+a.id),null,1)}
+    catch(e){$('rawout').textContent=e.message}};
+  dlg.showModal()}
+$('saveProxy').onclick=()=>{PROXY=$('proxy').value.trim().replace(/\/+$/,'');store.set('proxy',PROXY);
+  $('proxyMsg').textContent=PROXY?'Proxy salvo.':'Proxy vazio.'};
+$('start').onclick=()=>{const f=$('size').value==='find1';run($('mode').value,f?100:+$('size').value,f?1:0)};
+$('stop').onclick=()=>{job.stop=true};
+$('apply').onclick=()=>{page=0;load()};$('prev').onclick=()=>{page--;load()};$('next').onclick=()=>{page++;load()};
+$('clear').onclick=()=>{if(confirm('Apagar todos os resultados salvos neste navegador?')){accts={};store.set('accts',{});page=0;load()}};
+show();load();
+</script></body></html>
